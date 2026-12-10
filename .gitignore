@@ -1,0 +1,5 @@
+# never commit your own session data
+claude-salvage/
+*.tar.gz
+*.tar.gz.gpg
+*.sha256
