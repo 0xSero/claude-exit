@@ -76,7 +76,7 @@ INCLUDE=()
 if [ -d "$CLAUDE_DIR" ]; then
   for item in projects history.jsonl settings.json settings.local.json \
               CLAUDE.md file-history paste-cache session-env shell-snapshots \
-              todos skills plugins backups; do
+              todos skills plugins backups hooks; do
     [ -e "$CLAUDE_DIR/$item" ] && INCLUDE+=(".claude/$item")
   done
 fi

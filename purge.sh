@@ -131,7 +131,7 @@ fi
 # ---------------------------------------------------------------------------
 echo "-> removing data and config ..."
 TARGETS=("$HOME/.claude" "$HOME/.claude.json" "$HOME/.claude.json.backup")
-for f in "$HOME/.claude.json".backup.* "$HOME/.config/anthropic" "$HOME/.cache/claude" "$HOME/.cache/claude-code"; do
+for f in "$HOME/.claude.json".backup.* "$HOME/.config/anthropic" "$HOME/.cache/claude" "$HOME/.cache/claude-code" "$HOME/.cache/claude-cli-nodejs"; do
   [ -e "$f" ] && TARGETS+=("$f")
 done
 

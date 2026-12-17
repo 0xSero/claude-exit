@@ -27,7 +27,7 @@ Three scripts, run in order:
 * Collects **everything worth keeping** from `~/.claude/`:
   `projects/` (all session transcripts), `history.jsonl`, `settings.json`,
   `CLAUDE.md`, `file-history/`, `paste-cache/`, `session-env/`,
-  `shell-snapshots/`, `todos/`, `skills/`, `plugins/`, config backups —
+  `shell-snapshots/`, `todos/`, `skills/`, `plugins/`, `hooks/`, config backups —
   plus `~/.claude.json` and its `.backup.*` snapshots (account, trust and
   per-project state) which live *outside* the directory.
 * Skips regenerable junk (caches, telemetry, daemon logs).
