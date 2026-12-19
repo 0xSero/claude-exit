@@ -16,63 +16,76 @@ Three scripts, run in order:
 
 ```
 ./salvage.sh                        # 1. freeze the 30-day reaper, archive everything
-./purge.sh --dry-run                # 2. preview the removal
+./purge.sh --dry-run                # 2. preview the removal (no --yes or --backup needed)
 ./purge.sh --backup <archive> --sha256 <archive>.sha256 --yes   # 3. remove it all
 ./restore.sh <archive>              # (optional) put it all back later
 ```
 
 ## salvage.sh
 
+* Resolves `-o` relative to the caller's working directory before archiving from `$HOME`.
 * Sets `cleanupPeriodDays: 9999` first, so nothing ages out mid-backup.
-* Collects **everything worth keeping** from `~/.claude/`:
-  `projects/` (all session transcripts), `history.jsonl`, `settings.json`,
-  `CLAUDE.md`, `file-history/`, `paste-cache/`, `session-env/`,
-  `shell-snapshots/`, `todos/`, `skills/`, `plugins/`, config backups —
-  plus `~/.claude.json` and its `.backup.*` snapshots (account, trust and
-  per-project state) which live *outside* the directory.
-* Skips regenerable junk (caches, telemetry, daemon logs).
-* Produces a timestamped `tar.gz` **and a `.sha256` sidecar**, then verifies
-  the file count inside the archive matches disk before calling it done.
+* Uses a **denylist** instead of a fragile allowlist so nothing worth keeping is
+  silently lost: archives all of `~/.claude/` (including `projects/`, `hooks/`,
+  `sessions/`, `jobs/`, `tasks/`, `state/`, `skills/`, `plugins/`, `backups/`,
+  `history.jsonl`, `settings*.json`, `CLAUDE.md*`), **all** `~/.claude.json` and
+  `~/.claude.json.*` files (`.backup`, `.bak-*`, `.doctor-bak-*`, `.tmp.*`),
+  `~/.config/anthropic/`, and macOS Claude Desktop user data under
+  `~/Library/Application Support/Claude` (such as `local-agent-mode-sessions` and
+  `claude-code-sessions`).
+* Skips only regenerable junk (caches, telemetry, daemon/debug logs, and
+  embedded Electron/Claude Code binaries).
+* Produces a `chmod 600` timestamped `tar.gz` **and a `.sha256` sidecar**, then
+  verifies the non-excluded file and symlink count inside the archive matches
+  disk before calling it done. Symlinks are preserved as links (not dereferenced).
 * `-d user@host:/path` copies the archive to a second machine (a backup on the
   same disk is not a backup).
-* `-g you@example.com` additionally GPG-encrypts the archive.
+* `-g you@example.com` additionally GPG-encrypts the archive (`chmod 600`).
 
 ## purge.sh
 
-Refuses to run until you show it a **checksum-verified** salvage archive (or
-explicitly accept the risk with `--i-have-a-backup`). `--dry-run` previews.
-It then:
+`--dry-run` works standalone without `--yes` (and still verifies `--backup` if
+you pass one). Real execution refuses to run until you pass `--yes` and show
+it a **checksum-verified** salvage archive (or explicitly accept the risk with
+`--i-have-a-backup`). It then:
 
-1. Stops running `claude` processes.
+1. Stops running Claude processes by **exact executable name** (`claude`,
+   `claude-code`, `Claude`) or known install path (`/Applications/Claude.app/`,
+   `~/.local/share/claude/`), without matching unrelated processes whose command
+   line happens to mention `anthropic`.
 2. Uninstalls **every known install vector**:
    npm (`@anthropic-ai/claude-code`), Homebrew (formula + Claude Desktop
-   cask), pacman/AUR (`claude-code`), apt, and the native installer
+   cask), pacman/AUR (`claude-code`), apt, native installer
    (`~/.local/bin/claude`, `~/.local/share/claude`), Claude Desktop on macOS
-   and Windows (via WSL paths).
-3. Deletes data and config: `~/.claude/`, `~/.claude.json`, its backups,
-   `~/.cache/claude*`, `~/.config/anthropic`.
+   (including `com.anthropic.claudefordesktop` caches, prefs, HTTPStorages,
+   `Saved Application State`, and `Logs/Claude`) and Windows (via WSL paths).
+3. Deletes data and config directly without `eval`: `~/.claude/`, all
+   `~/.claude.json*`, `~/.config/anthropic`, `~/.cache/claude*` (including
+   `claude-cli-nodejs`).
 
-The backup archive itself is explicitly never touched.
+The backup archive itself (and any directory containing it) is explicitly never
+touched.
 
 ## restore.sh
 
 Verifies the checksum, optionally decrypts (`*.gpg`), and extracts everything
-back into `$HOME`. After installing Claude Code and signing in again,
-`claude --resume` lists your restored sessions.
+back into `$HOME`, reporting `~/.claude`, `~/.claude.json`, `~/.config/anthropic`,
+and `~/Library/Application Support/Claude` when present. After installing Claude
+Code and signing in again, `claude --resume` lists your restored sessions.
 
 ## Security notes
 
 * The archive is your **complete conversation history** and may contain
-  credentials embedded in settings or environment snapshots. Encrypt it
-  (`-g`) before copying it anywhere you don't fully control, and keep it
-  `chmod 600`.
+  credentials embedded in settings or environment snapshots. `salvage.sh` sets
+  `chmod 600` on the archive and sidecar automatically; encrypt it (`-g`) before
+  copying it anywhere you don't fully control.
 * Scripts are plain bash, no telemetry, no network calls except the `scp`
   you explicitly ask for. Read them — they're short.
 
 ## Requirements
 
-bash, tar, sha256sum; python3 (only for the settings freeze); gpg and scp
-only if you use those options.
+bash (3.2+), tar, `sha256sum` or `shasum` (macOS fallback); python3 (only for
+the settings freeze); gpg and scp only if you use those options.
 
 ## License
 
