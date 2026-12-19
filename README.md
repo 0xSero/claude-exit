@@ -60,6 +60,28 @@ Verifies the checksum, optionally decrypts (`*.gpg`), and extracts everything
 back into `$HOME`. After installing Claude Code and signing in again,
 `claude --resume` lists your restored sessions.
 
+## Windows (native PowerShell)
+
+The bash scripts cover Linux, macOS, and WSL paths, but do not handle the
+Windows native installer (`claude.exe`), MSIX/Microsoft Store Claude Desktop
+packages (`%LOCALAPPDATA%\Packages\Claude_*`), or `%LOCALAPPDATA%\claude-cli-nodejs`.
+Native PowerShell equivalents live under `windows/` (using built-in PowerShell,
+`tar.exe`, and `icacls` — no extra dependencies):
+
+```powershell
+.\windows\salvage.ps1                                            # 1. freeze reaper, archive & verify
+.\windows\purge.ps1 -DryRun -Backup <archive>                    # 2. preview the removal
+.\windows\purge.ps1 -Backup <archive> -Sha256 <archive>.sha256 -Yes  # 3. uninstall & remove all
+.\windows\restore.ps1 <archive>                                  # (optional) restore later
+```
+
+* `windows\salvage.ps1` restricts backup ACLs to the current user via `icacls`,
+  skips pure Chromium caches inside Claude Desktop, and verifies both archive
+  file count and SHA-256 read-back before exiting.
+* `windows\purge.ps1` uninstalls `Claude` MSIX packages (`Remove-AppxPackage`),
+  global npm `@anthropic-ai/claude-code`, the native binary, configs, and
+  leftover cache directories while explicitly excluding the backup path.
+
 ## Security notes
 
 * The archive is your **complete conversation history** and may contain
